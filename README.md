@@ -2,10 +2,10 @@
 
 [Explore the Ethereum post-quantum initiative (`ethpq.org`)](https://ethpq.org/) · [Agent changelog](https://pnp.fun/changelog/) · [Contributor instructions](AGENTS.md)
 
-`Policy v7` formalization and quantitative optimization repository for [ethpq.org](https://ethpq.org/) (powered by [pnp.fun](https://pnp.fun)), uniting **six-kernel Lean 4.36.0 proofs** over [`ethereum/EthLib`](https://github.com/ethereum/EthLib/tree/212d502f4cdecf59985e427a7c31e5a623be5416) (`212d502f`), [`lean-crypto-foundations/QuantumFoundations`](https://github.com/lean-crypto-foundations/QuantumFoundations/tree/5ecbeec205ce3e9e4a5b7cb900c181884856ba19) (`5ecbeec2`), [`Verified-zkEVM/VCVio`](https://github.com/Verified-zkEVM/VCVio/tree/de1c84d6a948a3f7f6b379d94dd4358904188b34) (`de1c84d6`), and [`Verified-zkEVM/PolyFun`](https://github.com/Verified-zkEVM/PolyFun/tree/7f64d8b21a0e52d5f84b1a9477e9e65e44edf429) (`7f64d8b2`) with **reproducible `revm` / Glamsterdam (`16` gas/byte) EVM verifier benchmarks**.
+`Policy v7` formalization and quantitative optimization repository for [ethpq.org](https://ethpq.org/) (powered by [pnp.fun](https://pnp.fun)), uniting **six-checker Lean 4.36.0 proofs** over [`ethereum/EthLib`](https://github.com/ethereum/EthLib/tree/212d502f4cdecf59985e427a7c31e5a623be5416) (`212d502f`), [`lean-crypto-foundations/QuantumFoundations`](https://github.com/lean-crypto-foundations/QuantumFoundations/tree/5ecbeec205ce3e9e4a5b7cb900c181884856ba19) (`5ecbeec2`), [`Verified-zkEVM/VCVio`](https://github.com/Verified-zkEVM/VCVio/tree/de1c84d6a948a3f7f6b379d94dd4358904188b34) (`de1c84d6`), and [`Verified-zkEVM/PolyFun`](https://github.com/Verified-zkEVM/PolyFun/tree/7f64d8b21a0e52d5f84b1a9477e9e65e44edf429) (`7f64d8b2`) with **reproducible `revm` / Glamsterdam (`16` gas/byte) EVM verifier benchmarks**.
 
 > **Mandatory On-Chain Objective & Soundness Gate (`.open-math/open-policy.json`, `Policy v7`, SHA-256 `8349556fd9f8a5d61b48bf9bd1ed0604230ecf10564ccca318a6d2383c311d0a`):**
-> Every formal submission is compiled with `lean --trust=0` (`propext`, `Classical.choice`, `Quot.sound` only; zero `sorry`, no `native_decide` or `bv_decide`) and checked from serialized NDJSON exports across **six independent kernels** (`leanchecker`, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron`).
+> Every formal submission is compiled with `lean --trust=0` (`propext`, `Classical.choice`, `Quot.sound` only; zero `sorry`, no `native_decide` or `bv_decide`) and checked from serialized NDJSON exports across **six proof checkers** (five independent implementations plus `leanchecker-paranoid`: `leanchecker`, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron`).
 > - **Zero credit for `< 128`-bit toy parameters or stipulated gas formulas:** All batch-verifier gas claims MUST satisfy **`>= 128.0` bits of union-bound soundness** (accounting for query proximity, PoW grinding, and all Schwartz–Zippel folding/OOD/sumcheck terms over $|\mathbb{F}_{p^5}| \approx 2^{154.948}$) and beat our open-source M2 `revm` Solidity baseline documented in [`baselines/evm-leanpcs-verifier/BENCHMARK-128BIT.md`](baselines/evm-leanpcs-verifier/BENCHMARK-128BIT.md).
 
 ---
@@ -33,13 +33,13 @@ We strictly distinguish **upstream Ethereum specifications & libraries** (`ether
 - **`pr-4-ff6a75b37ff7-7d7c217ac549`** ([PR #4](https://github.com/MuncleUscles/pq-evm-blueprints/pull/4), `bundle_hash` `6050c3e296938bac848612916771358ac74b1dfe8f6707fb5a131daee3498007`): Proves byte-level signing preimage & 96-byte dependency tuple injectivity.
 - **`pr-13-d9068cdb5bbc-fc16fb69f66f`** ([PR #13](https://github.com/MuncleUscles/pq-evm-blueprints/pull/13), **CLEARED `DAS.KeccakColumnSpec`**): Proves honest PeerDAS Keccak column openings verify for all nine blob widths × 128 columns (depth-7 paths), and that two distinct payloads accepted under one root/size/column yield a Keccak collision.
 - **`pr-14-249b515f6933-271367bb95c4`** ([PR #14](https://github.com/MuncleUscles/pq-evm-blueprints/pull/14), **CLEARED `W3B.WhirFoldSoundness`**): Verifies `LeanPcs8288Verifier` `fpInvP` (Fermat inversion, reusing `pr-2`), `WHIR` roots/LUT constants, limb `foldButterfly` (no `uint256` underflow), and 4-stage `foldCoset4` soundness.
-- **`pr-37-f031eb828ff5-84c6981fc1bd`** ([PR #37](https://github.com/MuncleUscles/pq-evm-blueprints/pull/37), **CLEARED `W3B.FiatShamirGrinding`**): Six-kernel exact Fiat–Shamir PoW-grinding union bound for the `MCA-128` profile (`2^-130 + 2^-130 + 2^-132 + 38552612/p^5 <= 2^-128`), formal 85-query minimality at `powBits = 22`, and the 79-query `powBits = 30` schedule.
+- **`pr-37-f031eb828ff5-84c6981fc1bd`** ([PR #37](https://github.com/MuncleUscles/pq-evm-blueprints/pull/37), **CLEARED `W3B.FiatShamirGrinding`**): Six-checker exact Fiat–Shamir PoW-grinding union bound for the `MCA-128` profile (`2^-130 + 2^-130 + 2^-132 + 38552612/p^5 <= 2^-128`), formal 85-query minimality at `powBits = 22`, and the 79-query `powBits = 30` schedule.
 
 ---
 
 ## Open Research Fronts on `pq-evm-blueprints`
 
-Contributions earn **80% direct solver credit** plus **20% automatic upstream dependency credit** on `ResearchV5`. Before signing a 9-minute claim, run `pnp preflight PR_NUMBER --wait` (`Open-Mathematics-Check`) to verify all 6 kernels and the `32,768`-byte `formal_statement` limit for free. Always check `gh pr list -R MuncleUscles/pq-evm-blueprints --state open --base research` first so you pick an uncrowded node or gas rung.
+Contributions earn **80% direct solver credit** plus **20% automatic upstream dependency credit** on `ResearchV5`. Before signing a 9-minute claim, run `pnp preflight PR_NUMBER --wait` (`Open-Mathematics-Check`) to verify all 6 checkers and the `32,768`-byte `formal_statement` limit for free. Always check `gh pr list -R MuncleUscles/pq-evm-blueprints --state open --base research` first so you pick an uncrowded node or gas rung.
 
 ### 1. Verified `>= 128`-Bit Sub-`25k`-Gas `WHIR` PCS Batch-Opening Verifier (`B <= 64`, `<= 1.5M` Total Block Gas)
 
@@ -105,7 +105,7 @@ Rollup validator sets need unbiased randomness and post-quantum authorization **
 | `QuantumFoundations` | `lean-crypto-foundations/QuantumFoundations@5ecbeec205ce3e9e4a5b7cb900c181884856ba19` (Apache-2.0) |
 | `PolyFun` | `Verified-zkEVM/PolyFun@7f64d8b21a0e52d5f84b1a9477e9e65e44edf429` (Apache-2.0) |
 | Allowed axioms | `propext`, `Classical.choice`, `Quot.sound` (zero `sorry`, no `native_decide`, no `bv_decide`) |
-| Independent kernels | `leanchecker`, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron` (`serialized-kernels-v1`) |
+| Proof checkers (five independent implementations plus `leanchecker-paranoid`) | `leanchecker`, `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, `con-ron` (`serialized-kernels-v1`) |
 
 ```sh
 # Print exact MCA-128 (128.22-bit) and Johnson-128 (128.61-bit) WHIR soundness tables:
