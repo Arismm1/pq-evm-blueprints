@@ -13,15 +13,20 @@
       "evidenceKind": "formal",
       "verification": "verified",
       "title": "Verify a 37-MULMOD KoalaBear inversion replacement for the WHIR verifier",
-      "status": "approved",
-      "points": "0",
+      "status": "credited",
+      "points": "320",
+      "awardBudget": "400",
+      "initialPaid": "320",
+      "impactReserve": "80",
+      "reserveReturned": "0",
+      "reserveSettled": false,
       "impact": null,
       "dependencies": [
         "pr-2-d3ef11e1c6a4-9381e5a789cd"
       ],
       "report": "reports/pr-76-02f9f2d28385-6a1bf4885b31.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47553800444",
-      "updatedAt": "2026-12-05T18:43:20.229Z",
+      "updatedAt": "2026-12-05T18:43:25.047Z",
       "commentId": 7443139009,
       "needsResume": true
     },
