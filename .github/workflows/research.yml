@@ -81,7 +81,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 99c19f53d9f8a9099f5c273f3f187bda33c2c027
+          ref: d0711977159006d59dc622f1a256c79339d7f727
           path: review
           persist-credentials: false
       - name: Install the review worker’s pinned dependencies
@@ -108,3 +108,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           VERIFIER_SIGNING_KEY: ${{ secrets.VERIFIER_SIGNING_KEY }}
           EXECUTOR_SIGNING_KEY: ${{ secrets.EXECUTOR_SIGNING_KEY }}
+          STUDIO_API_KEY: ${{ secrets.STUDIO_API_KEY }}
