@@ -20,6 +20,7 @@ We strictly distinguish **upstream Ethereum specifications & libraries** (`ether
 | **`LeanPcs8288Verifier` (`Johnson-128`)** | `pnp.fun` open-source Solidity baseline (`solc 0.8.37`) | [`baselines/evm-leanpcs-verifier/`](baselines/evm-leanpcs-verifier/BENCHMARK-128BIT.md) | `9,364,772` `revm` exec + `1,394,752` calldata (`87.0 KB`) = **`10,759,524` Glamsterdam gas** (`< 25,000` at **$B^* = 431$**; `128.61`-bit unconditional Johnson) |
 | **Draft PQ Account & Aggregation EIPs** | Upstream `ethereum/EIPs` (`8141`, [`8504 #12672`](https://github.com/ethereum/EIPs/pull/12672), `8288`, `8298`) + `EthLib.Execution.Evm` | [`baselines/eip-account-and-peerdas-specs/`](baselines/eip-account-and-peerdas-specs/README.md) | Mode-`4` 96-byte `(0x10, data_hash, pk)` frames, `FRAMEPARAM`/`FRAMEDATACOPY`/`APPROVE`, `8504 -> 8288` forward compatibility, & `0xA7` `SETCODEFROM` + `EIP-7702` EOA retirement |
 | **Post-Quantum PeerDAS & Rollup Blobs (`LeanDA`)** | Upstream [`EIP-8479 (#12604)`](https://github.com/ethereum/EIPs/pull/12604) + `EthLib.Consensus.DataAvailability` + `PolyFun` | [`baselines/eip-account-and-peerdas-specs/`](baselines/eip-account-and-peerdas-specs/README.md) | 128-column Keccak-256 Merkle blobs (`2–512 KiB`), Reed–Solomon DAS withholding soundness, & L1 rollup blob-opening verification replacing `0x0a` KZG |
+| **Rollup Seed Ratchet & ERC-4337 Hybrid Account (`W3-D`)** | `pnp.fun` open-source Solidity + Lean baseline (`solc 0.8.37`, MIT) | [`baselines/pq-rollup-consensus-and-accounts/`](baselines/pq-rollup-consensus-and-accounts/README.md) | `PqHashOnionSeedRatchet` (`2,852 B`): `advanceSeed` **`≈ 12.8k` exec gas**, position-bound slot-indexed path `≈ 19.1k` (depth 2) – `23.0k` (depth 20); `HybridPq4337Account` (`4,203 B`): ECDSA ∧ PQ until one-way `sunsetEcdsa()` |
 
 *(Note: an earlier Osaka-EVM Yul wallet shim in `baselines/evm-leansphincs-wallet/` is archived and retired as an active target so formalization focuses directly on the real `EIP-8141`/`8504`/`8288`/`8298` specifications above.)*
 
@@ -30,6 +31,9 @@ We strictly distinguish **upstream Ethereum specifications & libraries** (`ether
 - **`pr-2-d3ef11e1c6a4-9381e5a789cd`** ([PR #2](https://github.com/MuncleUscles/pq-evm-blueprints/pull/2), `bundle_hash` `c11c904ced67686f67cb1b73c8356b712e3ec9701eb387009eaeaeaa6b57465c`, **CLEARED `W3B.KoalaBearQuinticIrred`**): Proves `KoalaBear` ($p = 2130706433$) primality, 2-adicity `24`, binomial $X^5 - c$ reducibility, and irreducibility of $X^5 + X^2 - 1$ over $\mathbb{F}_p$.
 - **`pr-7-7c409471d769-af2139ca6349`** ([PR #7](https://github.com/MuncleUscles/pq-evm-blueprints/pull/7), **CLEARED `W3B.PackedU256ExtArith`**): Proves 5-limb 32-bit lane SWAR `uint256` extension arithmetic refines $\mathbb{F}_p[X]/(X^5 + X^2 - 1)$ without inter-limb overflow.
 - **`pr-4-ff6a75b37ff7-7d7c217ac549`** ([PR #4](https://github.com/MuncleUscles/pq-evm-blueprints/pull/4), `bundle_hash` `6050c3e296938bac848612916771358ac74b1dfe8f6707fb5a131daee3498007`): Proves byte-level signing preimage & 96-byte dependency tuple injectivity.
+- **`pr-13-d9068cdb5bbc-fc16fb69f66f`** ([PR #13](https://github.com/MuncleUscles/pq-evm-blueprints/pull/13), **CLEARED `DAS.KeccakColumnSpec`**): Proves honest PeerDAS Keccak column openings verify for all nine blob widths × 128 columns (depth-7 paths), and that two distinct payloads accepted under one root/size/column yield a Keccak collision.
+- **`pr-14-249b515f6933-271367bb95c4`** ([PR #14](https://github.com/MuncleUscles/pq-evm-blueprints/pull/14), **CLEARED `W3B.WhirFoldSoundness`**): Verifies `LeanPcs8288Verifier` `fpInvP` (Fermat inversion, reusing `pr-2`), `WHIR` roots/LUT constants, limb `foldButterfly` (no `uint256` underflow), and 4-stage `foldCoset4` soundness.
+- **`pr-37-f031eb828ff5-84c6981fc1bd`** ([PR #37](https://github.com/MuncleUscles/pq-evm-blueprints/pull/37), **CLEARED `W3B.FiatShamirGrinding`**): Six-kernel exact Fiat–Shamir PoW-grinding union bound for the `MCA-128` profile (`2^-130 + 2^-130 + 2^-132 + 38552612/p^5 <= 2^-128`), formal 85-query minimality at `powBits = 22`, and the 79-query `powBits = 30` schedule.
 
 ---
 
@@ -49,7 +53,7 @@ On today's EVM (for standalone `WHIR` polynomial commitment openings and `EIP-82
   3. **Eliminate per-query `fpInvP` (`85 * 31` `mulmod`s) & bit-reversal loops:** replace `fpInvP(fpPow(OMEGA, bitRev))` with `OMEGA_INV` powers / Montgomery batch inversion and byte-LUT `bitRev`.
   4. **Stack-unrolled Karatsuba / lazy-reduction `foldButterfly`:** eliminate the 5-iteration `mstore`/`mload` scratch loop (`0x9a0`/`0xb00`) and reduce `25` schoolbook `mul`s with lazy `mod P` (`5 P^2 < 2^{65} \ll 2^{256}`).
   5. **Pre-sorted query transcript & multiproof deduplication:** remove quadratic memory scans in `squeezeIndices` and insertion sort in `verifyMultiproof`.
-- **Open `W3-B` Soundness & Refinement Nodes (import credited `pr-2` & `pr-7`):** `W3B.WhirFoldSoundness` (`PolyFun` $k=4$ coset folding), `W3B.FiatShamirGrinding` (`VCVio` PoW grinding), `W3B.VerifierBytecodeRefinement` (`EthLib.Execution.Evm`), `W3B.MaliciousBuilder8288Sound`, and `W3B.LeanStark8288RollupClaim` (`LEANSTARK_SCHEME = 0x11` rollup/app batch claim binding).
+- **Open `W3-B` Soundness & Refinement Nodes (import credited `pr-2`, `pr-7`, `pr-14` `W3B.WhirFoldSoundness`, & `pr-37` `W3B.FiatShamirGrinding`):** `W3B.VerifierBytecodeRefinement` (`EthLib.Execution.Evm`, now **ready**), `W3B.MaliciousBuilder8288Sound`, and `W3B.LeanStark8288RollupClaim` (`LEANSTARK_SCHEME = 0x11` rollup/app batch claim binding).
 
 ### 2. Quantum Random Oracle Model (`QROM`) Security of `leanXMSS`, `leanSPHINCS`, & `SPHINCS-` (`QuantumFoundations` + `VCVio`)
 
@@ -71,6 +75,21 @@ Directly verify the live specifications in `ethereum/EIPs` and `ethereum/EthLib@
 3. **Post-Quantum PeerDAS (`EIP-8479` / [`#12604`](https://github.com/ethereum/EIPs/pull/12604)) & L1 Rollup Blob Settlement (`peerdas-leanda-blobs` Blueprint):**
    - Extend `EthLib.Consensus.DataAvailability.{Blob,Column,Custody,Sampling}` + `PolyFun` Reed–Solomon to `EIP-8479`'s 128-column Keccak-256 Merkle variable-size blobs (`2 KiB..512 KiB`) and `LEANSTARK_SCHEME (0x11)` proof folding.
    - Specify, prove `>= 128`-bit soundness of, and benchmark (`revm` Glamsterdam gas) an **L1 Rollup Blob-Opening & Dispute Verifier** (Keccak column Merkle path + `WHIR` evaluation claim) replacing the quantum-vulnerable `0x0a` KZG point-evaluation precompile for L2 rollups (including Optimistic Democracy / multi-round dispute rollups).
+
+### 4. Rollup Consensus Seed Ratchets / PQ-VRF, QROM Commit-Reveal Voting, & Today-Deployable ERC-4337 Hybrid Accounts (`W3-D`)
+
+Rollup validator sets need unbiased randomness and post-quantum authorization **on today's EVM**, before `EIP-8141`/`8504`/`8288` ship. Blueprint [`pq-rollup-consensus-and-accounts`](blueprints/pq-rollup-consensus-and-accounts.blueprint.json) has 7 nodes. Baseline contracts, measured gas, and Lean targets (`Wave3.RollupPq.*`) are in [`baselines/pq-rollup-consensus-and-accounts/`](baselines/pq-rollup-consensus-and-accounts/README.md).
+
+1. **Randomness bias on rollups:**
+   - **`W3D.L1PrevrandaoRollupBias`:** explicit selective-submission capture boost `1 − (1−p)^m` when `m` fast L2 slots share one L1 `PREVRANDAO` value.
+   - **`W3D.HashOnionSeedRatchet`:** Keccak-256 hash-onion ratchet, covering single-queue publish-or-withhold uniqueness, the exact `k!` multi-queue ordering bias, and the **position-bound** slot-indexed zero-bias repair. Sorted-pair Merkle trees reintroduce 1 bit of choice per slot. The baseline runs at `≈ 19.1k–23.0k` exec gas against the `≤ 15,000`-gas target.
+2. **Sortition & VRF:**
+   - **`W3D.WeightedRejectionSortition`:** exact stake-proportional rejection sampling against any cap `M ≥ max stake`, plus adversarial committee tail bounds.
+   - **`W3D.StatelessPqVrfEvm`:** gas ratchet for a stateless, input-bound `>= 128`-bit PQ VRF that replaces `advanceSeed`. Rungs: `500k` baseline → `≤ 250k` → `≤ 100k` → `≤ 50k` gas.
+3. **Voting:** **`W3D.QromCommitRevealVoting`** gives concrete `QROM` hiding, binding, and salt-entropy bounds for domain-separated `keccak256(domain ‖ txId ‖ round ‖ validator ‖ vote ‖ salt)` commit-reveal rounds.
+4. **Accounts deployable today:**
+   - **`W3D.SphincsMinus3204YulVerifier`:** Yul verifier for the credited 3,204 B / 316-hash `SPHINCS-` set (`post-quantum-signatures#132`), targeting `≤ 150k` gas.
+   - **`W3D.Erc4337HybridSunsetAccount`:** ERC-4337 / Safe hybrid ECDSA ∧ SPHINCS- account whose one-way `sunsetEcdsa()` fuse leaves no ECDSA-only, module, fallback, or `EIP-7702` bypass path.
 
 ---
 
