@@ -1,16 +1,33 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// Security credits (plain comment: solc NatSpec rejects inline `@handle` tokens as unknown tags):
+//   #43 toy-profile downgrade + unbound `root0` commitment -> reported by @DikaCream
 /// @title LeanPcs8288Verifier
 /// @notice Verified on-chain EIP-8288 + leanPCS (WHIR over KoalaBear^5) batch verifier.
-/// @dev Supports 128-bit production soundness profiles (MCA-128 default, Johnson-128, and M1-Demo)
+/// @dev Supports 128-bit production soundness profiles (MCA-128 default, Johnson-128)
 ///      using SWAR packed uint256 arithmetic (5 x 31-bit KoalaBear limbs at 32-bit lanes)
 ///      over F_{p^5} = F_p[X] / (X^5 + X^2 - 1), p = 2130706433.
-///      Caches verified `depsHash` in EIP-1153 transient storage slot 0x8288.
+///      Caches verified `depsHash` in EIP-1153 transient storage slot 0x8288, the claim count in
+///      0x8289, the soundness profile in 0x828a and the Round-0 table Merkle root `root0` in 0x828b.
+///
+///      SECURITY SCOPE (thanks GitHub DikaCream, #43): this contract is a STANDALONE WHIR polynomial-commitment
+///      OPENING verifier. It checks that `root0` commits to a Reed-Solomon codeword whose opening is
+///      consistent with the public boundary values derived from `depsHash`; it is NOT an AIR / circuit
+///      constraint verifier and does NOT prove that the committed table encodes the claims in `depsHash`.
+///      A prover can commit to any table (e.g. the degree-1 codeword `yPub0 + yPub1 * x`) and pass.
+///      Stateful consumers therefore MUST:
+///        (1) pin the committed table, either by calling `verify8288BatchCommitted(expectedRoot0, ...)`
+///            or by checking `verifiedCommitmentRoot() == expectedRoot0` (or against an AIR/circuit
+///            commitment that constrains the table), AND
+///        (2) require `verifiedProfileId() >= PROFILE_MCA_128`.
+///      The sub-128-bit `PROFILE_M1_TOY` (~21.8 bits) is rejected on every state-writing entrypoint and
+///      is only reachable through the side-effect-free `verifyWhirOpeningPure` helper.
 contract LeanPcs8288Verifier {
     uint256 internal constant SLOT_DEPS_HASH = 0x8288;
     uint256 internal constant SLOT_CLAIM_COUNT = 0x8289;
     uint256 internal constant SLOT_PROFILE_ID = 0x828a;
+    uint256 internal constant SLOT_ROOT0 = 0x828b;
 
     uint8 public constant PROFILE_M1_TOY = 0;
     uint8 public constant PROFILE_MCA_128 = 1;
@@ -40,6 +57,7 @@ contract LeanPcs8288Verifier {
     error InvalidWhirProof();
     error UnapprovedDepsHash();
     error InvalidClaimsBlob();
+    error UnapprovedCommitmentRoot();
 
     event BatchVerified(bytes32 indexed depsHash, uint32 indexed claimCount, uint8 profileId);
     event ClaimsIndexed(bytes32 indexed depsHash, uint32 claimCount);
@@ -62,6 +80,32 @@ contract LeanPcs8288Verifier {
         }
     }
 
+    /// @notice Round-0 table Merkle root `root0` of the last successfully verified batch (slot 0x828b).
+    /// @dev Consumers MUST compare this against a pinned table / circuit commitment (#43, GitHub DikaCream).
+    function verifiedCommitmentRoot() external view returns (bytes32 root0) {
+        assembly {
+            root0 := tload(SLOT_ROOT0)
+        }
+    }
+
+    /// @notice True iff `claimHash` was indexed under the current `depsHash` AND the verified batch committed
+    ///         to `expectedRoot0` under a >= 128-bit profile (#43, GitHub DikaCream).
+    function isClaimApprovedWithRoot(bytes32 claimHash, bytes32 expectedRoot0) external view returns (bool approved) {
+        assembly {
+            let depsHash := tload(SLOT_DEPS_HASH)
+            if and(
+                and(iszero(iszero(depsHash)), iszero(iszero(expectedRoot0))),
+                and(eq(tload(SLOT_ROOT0), expectedRoot0), iszero(iszero(tload(SLOT_PROFILE_ID))))
+            ) {
+                mstore(0x00, depsHash)
+                mstore(0x20, claimHash)
+                approved := iszero(iszero(tload(keccak256(0x00, 0x40))))
+            }
+        }
+    }
+
+    /// @notice True iff `claimHash` was indexed under the current verified `depsHash`.
+    /// @dev Does NOT bind the committed table; see contract-level SECURITY SCOPE and `isClaimApprovedWithRoot`.
     function isClaimApproved(bytes32 claimHash) external view returns (bool approved) {
         assembly {
             let depsHash := tload(SLOT_DEPS_HASH)
@@ -108,8 +152,12 @@ contract LeanPcs8288Verifier {
         return verify8288BatchProfile(depsHash, claimCount, PROFILE_MCA_128, whirProof);
     }
 
-    /// @notice Verifies a leanPCS WHIR over KoalaBear^5 batch proof under a selected soundness profile
-    ///         (0 = M1-Toy, 1 = MCA-128, 2 = Johnson-128) and caches `depsHash` in slot `0x8288`.
+    /// @notice Verifies a leanPCS WHIR over KoalaBear^5 batch proof under a >= 128-bit soundness profile
+    ///         (1 = MCA-128, 2 = Johnson-128) and caches `depsHash` / `claimCount` / `profileId` / `root0`
+    ///         in transient slots `0x8288..0x828b`.
+    /// @dev `profileId == PROFILE_M1_TOY` (0, ~21.81 bits) reverts with `InvalidProfile()` so a toy proof can
+    ///      never populate `SLOT_DEPS_HASH` (#43 toy-profile downgrade, reported by GitHub DikaCream).
+    ///      This does NOT pin the committed table; use `verify8288BatchCommitted` for that.
     function verify8288BatchProfile(
         bytes32 depsHash,
         uint32 claimCount,
@@ -117,18 +165,47 @@ contract LeanPcs8288Verifier {
         bytes calldata whirProof
     ) public returns (bool) {
         if (claimCount == 0 || depsHash == bytes32(0)) revert InvalidClaimCount();
-        if (profileId > PROFILE_JOHNSON_128) revert InvalidProfile();
+        if (profileId != PROFILE_MCA_128 && profileId != PROFILE_JOHNSON_128) revert InvalidProfile();
 
         bool ok = _verifyWhirCalldata(depsHash, claimCount, profileId, whirProof);
         if (!ok) revert InvalidWhirProof();
 
+        // `_verifyWhirCalldata` reverts if `whirProof.length < 32`, so this slice is in bounds.
+        bytes32 root0 = bytes32(whirProof[0:32]);
         assembly {
             tstore(SLOT_DEPS_HASH, depsHash)
             tstore(SLOT_CLAIM_COUNT, claimCount)
             tstore(SLOT_PROFILE_ID, profileId)
+            tstore(SLOT_ROOT0, root0)
         }
         emit BatchVerified(depsHash, claimCount, profileId);
         return true;
+    }
+
+    /// @notice Like `verify8288BatchProfile`, but first requires the proof's Round-0 table Merkle root to equal
+    ///         the caller-pinned `expectedRoot0` (#43 forged-`root0` fix, reported by GitHub DikaCream).
+    function verify8288BatchCommitted(
+        bytes32 expectedRoot0,
+        bytes32 depsHash,
+        uint32 claimCount,
+        uint8 profileId,
+        bytes calldata whirProof
+    ) external returns (bool) {
+        if (whirProof.length < 32 || bytes32(whirProof[0:32]) != expectedRoot0) revert UnapprovedCommitmentRoot();
+        return verify8288BatchProfile(depsHash, claimCount, profileId, whirProof);
+    }
+
+    /// @notice Side-effect-free WHIR opening check under any profile, including `PROFILE_M1_TOY` (0).
+    /// @dev Writes NO transient storage; exists only for testing/benchmarking the pure WHIR math (#43).
+    function verifyWhirOpeningPure(
+        bytes32 depsHash,
+        uint32 claimCount,
+        uint8 profileId,
+        bytes calldata whirProof
+    ) external pure returns (bool) {
+        if (claimCount == 0 || depsHash == bytes32(0)) revert InvalidClaimCount();
+        if (profileId > PROFILE_JOHNSON_128) revert InvalidProfile();
+        return _verifyWhirCalldata(depsHash, claimCount, profileId, whirProof);
     }
 
     function _verifyWhirCalldata(

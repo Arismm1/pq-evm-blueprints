@@ -1,8 +1,8 @@
 # W3-B Milestone 2: 128-Bit Production Soundness & Glamsterdam Gas Benchmarks
 
 **Contracts & Artifacts:**
-- Verifier: `LeanPcs8288Verifier` (`runtimeByteLength = 9,520` bytes, `initcode = 9,546` bytes, `solc 0.8.37 --via-ir --optimize-runs 3000 --evm-version osaka`)
-- PQ Privacy Pool: `PqPrivacyPool8288` (`runtimeByteLength = 4,138` bytes, `initcode = 4,503` bytes)
+- Verifier: `LeanPcs8288Verifier` (`runtimeByteLength = 10,134` bytes, `initcode = 10,160` bytes, `solc 0.8.37 --via-ir --optimize-runs 3000 --evm-version osaka`)
+- PQ Privacy Pool: `PqPrivacyPool8288` (`runtimeByteLength = 4,035` bytes, `initcode = 4,339` bytes)
 - Field: `KoalaBear` ($p = 2^{31} - 2^{24} + 1 = 2130706433$), $\mathbb{F}_{p^5} = \mathbb{F}_p[X]/(X^5 + X^2 - 1)$, $|\mathbb{F}_{p^5}| \approx 2^{154.948}$, SWAR packed `5 × 32`-bit limbs in a single `uint256`.
 - Artifacts: `artifacts/leanpcs-8288-128bit.evm-artifact.v1.json`, `artifacts/leanpcs-8288.evm-artifact.v1.json`, `artifacts/pq-privacy-pool.evm-artifact.v1.json`, `artifacts/vectors.json`
 
@@ -43,33 +43,43 @@
 ### `MCA-128` (`verify8288Batch`, 128.22 bits)
 | Batch $B$ | Execution Gas (REVM) | Proof Bytes | ABI Calldata Bytes | Calldata Gas (16/B) | Total Glamsterdam Gas | Amortized Gas / Claim |
 | --- | --- | --- | --- | --- | --- | --- |
-| `1` | `5,781,586` | `53,554` | `53,700` | `859,200` | `6,640,786` | `6,640,786` |
-| `32` | `5,780,173` | `53,650` | `53,796` | `860,736` | `6,640,909` | `207,528` |
-| `64` | `5,775,327` | `53,138` | `53,284` | `852,544` | `6,627,871` | `103,560` |
-| `128` | `5,780,655` | `52,978` | `53,124` | `849,984` | `6,630,639` | `51,802` |
-| `256` | `5,789,363` | `53,298` | `53,444` | `855,104` | `6,644,467` | `25,955` |
+| `1` | `5,781,837` | `53,554` | `53,700` | `859,200` | `6,641,037` | `6,641,037` |
+| `32` | `5,786,854` | `53,970` | `54,116` | `865,856` | `6,652,710` | `207,897` |
+| `64` | `5,784,479` | `53,362` | `53,508` | `856,128` | `6,640,607` | `103,759` |
+| `128` | `5,771,472` | `53,234` | `53,380` | `854,080` | `6,625,552` | `51,762` |
+| `256` | `5,790,467` | `53,522` | `53,668` | `858,688` | `6,649,155` | `25,973` |
 
-- **True `< 25,000` gas/claim crossover batch size:** **$B^* = 266$ claims** (`ceil(6,644,467 / 25,000) = 266`).
+- **True `< 25,000` gas/claim crossover batch size:** **$B^* = 266$ claims** (`ceil(6,649,155 / 25,000) = 266`).
 - **Scope & `<= 1,500,000`-Gas Optimization Levers:** `LeanPcs8288Verifier.sol` benchmarks standalone `WHIR` polynomial-commitment opening verification over `KoalaBear^5` (`O(1)` in `claimCount` once claims are hashed into `depsHash`). Primary optimization levers toward `<= 1,500,000` total Glamsterdam gas (`B* <= 60`): (1) Round-0 base-field `4 B` $\mathbb{F}_p$ leaf packing (`320 B -> 64 B` cosets) & $\mathbb{F}_p$ butterflies; (2) higher PoW grinding (`22 -> 28..30` bits) cutting coset queries by `35-45%` at `>= 128.0` bits; (3) replacing per-query `fpInvP(fpPow(OMEGA, bitRev))` with `OMEGA_INV` powers / batch inversion + LUT `bitRev`; (4) stack-unrolled Karatsuba/lazy-mod `foldButterfly`; and (5) pre-sorted deduplicated query indices.
 
 ### `Johnson-128` (`verify8288BatchProfile(..., 2, ...)`, 128.61 bits)
 | Batch $B$ | Execution Gas (REVM) | Proof Bytes | ABI Calldata Bytes | Calldata Gas (16/B) | Total Glamsterdam Gas | Amortized Gas / Claim |
 | --- | --- | --- | --- | --- | --- | --- |
-| `1` | `9,343,661` | `86,578` | `86,756` | `1,388,096` | `10,731,757` | `10,731,757` |
-| `32` | `9,299,097` | `85,458` | `85,636` | `1,370,176` | `10,669,273` | `333,415` |
-| `64` | `9,330,647` | `86,162` | `86,340` | `1,381,440` | `10,712,087` | `167,376` |
-| `128` | `9,354,869` | `87,186` | `87,364` | `1,397,824` | `10,752,693` | `84,005` |
-| `256` | `9,364,772` | `86,994` | `87,172` | `1,394,752` | `10,759,524` | `42,029` |
+| `1` | `9,344,042` | `86,578` | `86,756` | `1,388,096` | `10,732,138` | `10,732,138` |
+| `32` | `9,349,030` | `86,354` | `86,532` | `1,384,512` | `10,733,542` | `335,423` |
+| `64` | `9,343,389` | `86,578` | `86,756` | `1,388,096` | `10,731,485` | `167,679` |
+| `128` | `9,333,183` | `87,122` | `87,300` | `1,396,800` | `10,729,983` | `83,828` |
+| `256` | `9,308,108` | `85,874` | `86,052` | `1,376,832` | `10,684,940` | `41,738` |
 
-- **True `< 25,000` gas/claim crossover batch size:** **$B^* = 431$ claims** (`ceil(10,759,524 / 25,000) = 431`).
+- **True `< 25,000` gas/claim crossover batch size:** **$B^* = 428$ claims** (`ceil(10,684,940 / 25,000) = 428`).
 
 ### Auxiliary Settlement & Privacy Pool Entrypoints
-- `LeanPcs8288Verifier.indexApprovedClaims` (`B = 32`): **`13,925` execution gas** (`~435` gas/claim)
-- `PqPrivacyPool8288.deposit`: **`281,216` execution gas**
-- `PqPrivacyPool8288.spend2In2Out` (settled against 128-bit `MCA-128` `tload(0x8288)` batch): **`138,197` execution gas**
+- `LeanPcs8288Verifier.indexApprovedClaims` (`B = 32`): **`13,991` execution gas** (`~437` gas/claim)
+- `PqPrivacyPool8288.deposit`: **`276,261` execution gas**
+- `PqPrivacyPool8288.spend2In2Out` (settled against 128-bit `MCA-128` `tload(0x8288)` batch, incl. profile + `root0` pin checks): **`126,660` execution gas**
+- `LeanPcs8288Verifier.verify8288BatchCommitted` (`MCA-128`, `B = 256`, pinned `root0`): **`5,786,397` execution gas**
+- `LeanPcs8288Verifier.verifyWhirOpeningPure` (`M1_TOY`, `B = 1`, no `tstore`): **`612,679` execution gas**
 
 ---
 
 ## 3. Verification Commands
 - `node src/soundness.mjs` — prints soundness tables for all profiles.
-- `node --test tests/leanpcs.test.mjs` — runs all 5 Node suites + all 18 Foundry Osaka EVM tests (`18 passed; 0 failed`).
+- `node --test tests/leanpcs.test.mjs` — runs all 6 Node suites + all 24 Foundry Osaka EVM tests (`24 passed; 0 failed`).
+
+---
+
+## 4. Security Hardening (#43, #47, #53, #58)
+- **#43 (DikaCream) — toy-profile downgrade & unbound `root0`:** `LeanPcs8288Verifier` is a *standalone WHIR PCS opening verifier*, not an AIR/circuit verifier: a degree-1 table `yPub0 + yPub1·x` opens validly for any `depsHash`. Fixes: `verify8288BatchProfile` rejects `profileId = 0` (`InvalidProfile()`), so the `21.81`-bit toy profile can never populate `tload(0x8288)` (pure math only via `verifyWhirOpeningPure`); `root0 = whirProof[0:32]` is recorded in transient slot `0x828b` (`verifiedCommitmentRoot()`); new `verify8288BatchCommitted(expectedRoot0, ...)` and `isClaimApprovedWithRoot(...)`. `PqPrivacyPool8288` takes a non-zero immutable `expectedCommitmentRoot` and on both spend branches requires `verifiedProfileId() >= 1` and `verifiedCommitmentRoot() == expectedCommitmentRoot`. Regression: `testPqPrivacyPool_ForgedDegree1RootReverts` (forged opening accepted by the PCS, rejected by the pool with `InvalidCommitmentRoot()`).
+  - **Limitation:** with the current witness layout the table (hence `root0`) depends on the batch claims, so one immutable root pins one batch. Production deployments must pin a circuit/AIR-level commitment that constrains the table.
+- **#53 (JspIIV) — payout front-running:** the recipient (`feeRecipient`, or `msg.sender` when zero) is resolved before encoding and bound into `preimageHash = keccak256(merkleRoot ‖ nf0 ‖ nf1 ‖ cm0 ‖ cm1 ‖ feeValue ‖ recipient)`; `DepClaim96` remains 96 bytes. Regressions: redirected `feeRecipient` / foreign `msg.sender` revert `ClaimNotApproved()`.
+- **#47 (sh4den) / #58 (JspIIV) — Lean spec:** `W3B_MaliciousBuilder8288Sound` now uses `pre suf` binders, `DepClaim96.wf`, 96-byte alignment and an explicit Keccak-collision conclusion; `W3B_VerifierBytecodeRefinement` binds `s0.calldata = encodeCall ...`, is parameterized by `specVerify`, and requires profile `>= 1` and `root0` in `0x828b` on success; `W3B_PqPrivacyPoolConservation` is stated over `validSpendStep` / `SpendTrace`.

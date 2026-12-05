@@ -5,18 +5,35 @@ interface ILeanPcs8288Verifier {
     function verifiedDepsHash() external view returns (bytes32);
     function verifiedClaimCount() external view returns (uint256);
     function isClaimApproved(bytes32 claimHash) external view returns (bool);
+    function verifiedProfileId() external view returns (uint8);
+    function verifiedCommitmentRoot() external view returns (bytes32);
 }
+
+// Security credits (plain comment: solc NatSpec rejects inline `@handle` tokens as unknown tags):
+//   #43 forged-`root0` / toy-profile pool drain -> reported by @DikaCream
+//   #53 payout-recipient front-running           -> reported by @JspIIV
 
 /// @title PqPrivacyPool8288
 /// @notice Post-quantum 2-in-2-out commitment-nullifier privacy pool settled via EIP-8288 + leanPCS.
 /// @dev Replaces pairing-based Groth16/PLONK SNARK verification with O(1)/batch-amortized
 ///      DepClaim96 membership verification against LeanPcs8288Verifier's tstore(0x8288) depsHash.
+///      Because LeanPcs8288Verifier is a standalone WHIR PCS opening verifier (not an AIR verifier), every
+///      spend additionally requires (#43, GitHub DikaCream):
+///        - `verifier.verifiedProfileId() >= 1` (>= 128-bit MCA/Johnson profile), and
+///        - `verifier.verifiedCommitmentRoot() == expectedCommitmentRoot` (pinned Round-0 table root).
+///      The payout recipient is bound into the DepClaim96 `preimageHash` so a copied spend cannot be
+///      redirected to another `feeRecipient` / `msg.sender` (#53, GitHub JspIIV).
+///      NOTE: `expectedCommitmentRoot` pins ONE committed table. With the current leanPCS witness layout the
+///      table depends on the batch claims, so a production pool must instead pin a circuit/AIR-level
+///      commitment that constrains the table; this immutable is the minimal binding the baseline supports.
 contract PqPrivacyPool8288 {
     uint32 public constant MODE_TAG_PRIVACY_SPEND = 0x00000004;
     uint256 public constant TREE_DEPTH = 20;
 
     ILeanPcs8288Verifier public immutable verifier;
     bytes32 public immutable privacyCircuitVkHash;
+    /// @notice Pinned Round-0 WHIR table Merkle root every approving batch must commit to (#43).
+    bytes32 public immutable expectedCommitmentRoot;
 
     uint256 public nextLeafIndex;
     uint64 public currentEpoch;
@@ -39,6 +56,9 @@ contract PqPrivacyPool8288 {
     error InvalidBatchWitness();
     error TreeFull();
     error TransferFailed();
+    error InsufficientSoundnessProfile();
+    error InvalidCommitmentRoot();
+    error ZeroCommitmentRoot();
 
     event Deposit(bytes32 indexed commitment, uint256 indexed leafIndex, uint256 amount, bytes32 newRoot, uint64 epoch);
     event Spend2In2Out(
@@ -52,9 +72,11 @@ contract PqPrivacyPool8288 {
         uint64 newEpoch
     );
 
-    constructor(address _verifier, bytes32 _privacyCircuitVkHash) {
+    constructor(address _verifier, bytes32 _privacyCircuitVkHash, bytes32 _expectedCommitmentRoot) {
+        if (_expectedCommitmentRoot == bytes32(0)) revert ZeroCommitmentRoot();
         verifier = ILeanPcs8288Verifier(_verifier);
         privacyCircuitVkHash = _privacyCircuitVkHash;
+        expectedCommitmentRoot = _expectedCommitmentRoot;
 
         bytes32 z = bytes32(0);
         for (uint256 i = 0; i < TREE_DEPTH; i++) {
@@ -68,7 +90,7 @@ contract PqPrivacyPool8288 {
     }
 
     function _hashPair(bytes32 left, bytes32 right) internal pure returns (bytes32 h) {
-        assembly {
+        assembly ("memory-safe") {
             mstore(0x00, left)
             mstore(0x20, right)
             h := keccak256(0x00, 0x40)
@@ -109,6 +131,8 @@ contract PqPrivacyPool8288 {
     }
 
     /// @notice Constructs the canonical 96-byte DepClaim96 record for a 2-in-2-out privacy spend.
+    /// @dev `preimageHash = keccak256(merkleRoot || nf0 || nf1 || cm0 || cm1 || uint256 feeValue || address recipient)`
+    ///      binds the resolved payout recipient (#53, GitHub JspIIV); DepClaim96 stays exactly 96 bytes.
     function encodeSpendDepClaim96(
         bytes32 merkleRoot,
         bytes32 nf0,
@@ -116,10 +140,11 @@ contract PqPrivacyPool8288 {
         bytes32 cm0,
         bytes32 cm1,
         uint256 feeValue,
-        uint64 epoch
+        uint64 epoch,
+        address recipient
     ) public view returns (bytes memory claim96) {
         bytes32 preimageHash = keccak256(
-            abi.encodePacked(merkleRoot, nf0, nf1, cm0, cm1, feeValue)
+            abi.encodePacked(merkleRoot, nf0, nf1, cm0, cm1, feeValue, recipient)
         );
         claim96 = abi.encodePacked(
             privacyCircuitVkHash,
@@ -131,6 +156,9 @@ contract PqPrivacyPool8288 {
     }
 
     /// @notice Settles a post-quantum 2-in-2-out joinsplit spend verified against EIP-8288 depsHash.
+    /// @dev The payout recipient (`feeRecipient`, or `msg.sender` when zero) is resolved BEFORE the claim is
+    ///      encoded and is part of the approved claim (#53). Both approval branches require a >= 128-bit
+    ///      profile and the pinned `expectedCommitmentRoot` (#43).
     function spend2In2Out(
         bytes32 merkleRoot,
         bytes32 nf0,
@@ -150,6 +178,9 @@ contract PqPrivacyPool8288 {
         if (nullifiers[nf0] || nullifiers[nf1]) revert NullifierAlreadySpent();
         if (feeValue > totalPoolBalance) revert InsufficientPoolBalance();
 
+        // #53: resolve and bind the payout recipient before computing the claim.
+        address payable recipient = feeRecipient == address(0) ? payable(msg.sender) : feeRecipient;
+
         bytes memory claim96 = encodeSpendDepClaim96(
             merkleRoot,
             nf0,
@@ -157,8 +188,13 @@ contract PqPrivacyPool8288 {
             cm0,
             cm1,
             feeValue,
-            epoch
+            epoch,
+            recipient
         );
+
+        // #43: reject sub-128-bit profiles and batches that did not commit to the pinned table root.
+        if (verifier.verifiedProfileId() < 1) revert InsufficientSoundnessProfile();
+        if (verifier.verifiedCommitmentRoot() != expectedCommitmentRoot) revert InvalidCommitmentRoot();
 
         if (useDirectWitness || batchPrefix.length > 0 || batchSuffix.length > 0) {
             if (batchPrefix.length % 96 != 0 || batchSuffix.length % 96 != 0) {
@@ -188,8 +224,7 @@ contract PqPrivacyPool8288 {
         historicalRoots[newRoot] = currentEpoch;
 
         if (feeValue > 0) {
-            address payable to = feeRecipient == address(0) ? payable(msg.sender) : feeRecipient;
-            (bool sent, ) = to.call{value: feeValue}("");
+            (bool sent, ) = recipient.call{value: feeValue}("");
             if (!sent) revert TransferFailed();
         }
 
