@@ -109,6 +109,16 @@ Every settled milestone and frontier payout splits **automatically on-chain** vi
 | **IV-C. Verified `PqPrivacyPool8288` Conservation, Nullifier Soundness, & `< 25k`-Gas Settlement** | `PqPrivacyPool8288.sol` (`4,138 B`, `138,197` `revm` exec; `40,015` Glam compute+calldata at $B=256$ `MCA-128`, `19,920` at `1.5M` target) | Prove `Wave3.Whir8288.pqPrivacyPool_conservation_and_nullifier_sound` (value conservation, single-spend nullifiers, `modeTag = 0x04` domain separation, malicious-builder `DEPS_HASH` resistance) **plus** optimized pool/batch settlement achieving `< 25,000` Glamsterdam compute+calldata gas per `2-in-2-out` spend | `$25,000` |
 | **IV-D. `leanVM` `NodeStatement` <-> `EIP-8288` `DEPS_HASH` & Recursive Aggregation Conformance** | `GoalS1`, `GoalT1` (`pr-7`), `GoalT3` (`pr-9`) | Prove arbitrary-depth `leanVM@d3228718` `NodeStatement` aggregation-tree binding and exact byte-level conformance (or concrete collision/ordering counterexamples + canonical bridge) with `EIP-8288` `DepClaim96` `DEPS_HASH` | `$20,000` |
 
+### Proposed Challenge V (`pq-evm-blueprints`, `W3-D`): Rollup Consensus Seed Ratchets / PQ-VRF, QROM Commit-Reveal Voting, & Today-Deployable ERC-4337 Hybrid Accounts (Seeking Co-Sponsor, Unallocated)
+
+This challenge sits **outside** the `$500,000` reference pool above and has no allocation until a co-sponsor funds it. Nodes and baseline: [`pq-rollup-consensus-and-accounts.blueprint.json`](blueprints/pq-rollup-consensus-and-accounts.blueprint.json) and [`baselines/pq-rollup-consensus-and-accounts/`](baselines/pq-rollup-consensus-and-accounts/README.md).
+
+| Sub-Pool | Verified Baseline | Deliverable & Verification Gate | Allocation |
+| --- | --- | --- | ---: |
+| **V-A. Rollup Randomness Bias & Seed Ratchets** | `PqHashOnionSeedRatchet` (`2,852 B`; `advanceSeed` `≈ 12.8k` exec gas, slot-indexed `≈ 19.1k–23.0k`) | `W3D.L1PrevrandaoRollupBias`, `W3D.HashOnionSeedRatchet` (`k!` bound + position-bound zero-bias repair in `≤ 15,000` gas), `W3D.WeightedRejectionSortition` | Unallocated |
+| **V-B. Stateless `>= 128`-Bit PQ-VRF Gas Ladder** | `500,000` gas reference | `W3D.StatelessPqVrfEvm`: `≤ 250k` → `≤ 100k` → `≤ 50k` Glamsterdam gas with `revm` bytecode + uniqueness/pseudorandomness proofs | Unallocated |
+| **V-C. `QROM` Commit-Reveal & Hybrid PQ Accounts** | `HybridPq4337Account` (`4,203 B`) | `W3D.QromCommitRevealVoting`, `W3D.SphincsMinus3204YulVerifier` (`≤ 150k` gas), `W3D.Erc4337HybridSunsetAccount` (`EthLib.Execution.Evm` no-bypass) | Unallocated |
+
 ---
 
 ## 4. Institutional Co-Sponsorship Tiers & Governance
