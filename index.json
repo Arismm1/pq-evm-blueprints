@@ -20,13 +20,29 @@
       "impactReserve": "80",
       "reserveReturned": "0",
       "reserveSettled": false,
-      "impact": null,
+      "impact": {
+        "downstream": "pr-76-02f9f2d28385-6a1bf4885b31",
+        "status": "provisional",
+        "budget": 80,
+        "band_points": 26,
+        "paid_points": "0",
+        "returned_points": "0",
+        "allocations": [
+          {
+            "band": 1,
+            "id": "pr-2-d3ef11e1c6a4-9381e5a789cd",
+            "points": "26",
+            "reason": "The downstream proof extracts the earlier artifact's primality certificate for 2130706433 and uses it to establish coprimality and apply Fermat's theorem, proving that the evaluated schedule yields an inverse for every nonzero residue. This is meaningful proof-body reuse, not merely an import or citation. However, the reused fact is known, replaceable primality infrastructure; the quintic irreducibility and 2-adicity results do not contribute to this proof. One band is warranted, without discovery credit."
+          }
+        ],
+        "reason": "Award one band, paying 26 points from the existing 80-point reserve. The evidence supports useful infrastructure reuse, but not impact beyond that level. No artificial splitting, circular attribution, or duplicate allocation is demonstrated. The remaining 54 points return to the downstream contributor; the existing 320-point upfront payout and fixed 400-point total budget remain unchanged, with no recursive propagation."
+      },
       "dependencies": [
         "pr-2-d3ef11e1c6a4-9381e5a789cd"
       ],
       "report": "reports/pr-76-02f9f2d28385-6a1bf4885b31.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47553800444",
-      "updatedAt": "2026-12-05T18:45:12.583Z",
+      "updatedAt": "2026-12-05T18:45:17.183Z",
       "commentId": 7443139009,
       "needsResume": true
     },
