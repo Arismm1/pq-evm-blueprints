@@ -213,22 +213,67 @@ structure VrfInput (Seed Q : Type) where
   slot : ℕ
   queue : Q
 
+/-- An explicit collision witness for `H`: two distinct inputs with the same image. -/
+def HasCollision {Dom Cod : Type} (H : Dom → Cod) : Prop :=
+  ∃ a b : Dom, a ≠ b ∧ H a = H b
+
 /-- Target of `Wave3.RollupPq.stateless_pq_vrf_gas_bound` (algebraic part).
 
-    Completeness, uniqueness (for every `pk` and input at most one output verifies, up to the
-    explicit `collision` predicate the proof reduces to), and the resulting zero ordering
-    freedom: across any list of queues, accepted outputs are a function of `(pk, inputs)` only.
-    Pseudorandomness (`≥ 128` bits, `VCVio` PRF game) and the gas rungs
-    (`≤ 250k → ≤ 100k → ≤ 50k`, from `revm` on the refined bytecode) are attached obligations. -/
-def StatelessPqVrfSound {SK PK Seed Q Y Pf : Type} (V : Vrf SK PK (VrfInput Seed Q) Y Pf)
-    (collision : Prop) : Prop :=
+    Completeness, uniqueness (for every `pk` and input at most one output verifies, unless the
+    proof exhibits an explicit collision `HasCollision H` of the hash `H` the construction is
+    built from), and the resulting zero ordering freedom: across any list of queues, accepted
+    outputs are a function of `(pk, inputs)` only.
+
+    History: this target previously took an unconstrained `(collision : Prop)`, so
+    `StatelessPqVrfSound V True` collapsed to completeness. `pq-evm-blueprints#91` (`JspIIV`)
+    surfaced that vacuity and cleared the algebraic Merkle slot-table VRF reduction to an
+    explicit `a ≠ b ∧ H a = H b` witness; the escape is now pinned to `HasCollision H`
+    (see `not_statelessPqVrfSound_of_injective_accepts_two`). New submissions on
+    `W3D.StatelessPqVrfEvm` must not re-prove an algebraic Merkle slot table alone: remaining
+    credit requires the `VCVio` / `QuantumFoundations` pseudorandomness proof (`≥ 128` bits)
+    and/or the executable `EthLib.Execution.Evm` bytecode refinement with `revm` gas rungs
+    (`≤ 250k → ≤ 100k → ≤ 50k`). -/
+def StatelessPqVrfSound {SK PK Seed Q Y Pf Dom Cod : Type}
+    (V : Vrf SK PK (VrfInput Seed Q) Y Pf) (H : Dom → Cod) : Prop :=
   (∀ sk x, V.verify (V.commit sk) x (V.eval sk x).1 (V.eval sk x).2 = true) ∧
-  (∀ pk x y y' π π', V.verify pk x y π = true → V.verify pk x y' π' = true → y = y' ∨ collision) ∧
+  (∀ pk x y y' π π', V.verify pk x y π = true → V.verify pk x y' π' = true →
+      y = y' ∨ HasCollision H) ∧
   (∀ pk (xs : List (VrfInput Seed Q)) (ys ys' : List (Y × Pf)),
       (hy : ys.length = xs.length) → (hy' : ys'.length = xs.length) →
       (∀ i (h : i < xs.length), V.verify pk xs[i] (ys[i]'(by omega)).1 (ys[i]'(by omega)).2 = true) →
       (∀ i (h : i < xs.length), V.verify pk xs[i] (ys'[i]'(by omega)).1 (ys'[i]'(by omega)).2 = true) →
-      ys.map Prod.fst = ys'.map Prod.fst ∨ collision)
+      ys.map Prod.fst = ys'.map Prod.fst ∨ HasCollision H)
+
+/-- An injective hash has no collision witness. -/
+theorem not_hasCollision_of_injective {Dom Cod : Type} {H : Dom → Cod}
+    (hH : Function.Injective H) : ¬ HasCollision H := by
+  rintro ⟨a, b, hab, hEq⟩
+  exact hab (hH hEq)
+
+/-- Anti-vacuity (closes the `collision := True` loophole, `pq-evm-blueprints#91`): under an
+    injective `H`, a verifier accepting two distinct outputs `y₁ ≠ y₂` on the same `(pk, x)`
+    cannot satisfy `StatelessPqVrfSound V H`. -/
+theorem not_statelessPqVrfSound_of_injective_accepts_two {SK PK Seed Q Y Pf Dom Cod : Type}
+    (V : Vrf SK PK (VrfInput Seed Q) Y Pf) {H : Dom → Cod} (hH : Function.Injective H)
+    (pk : PK) (x : VrfInput Seed Q) (y₁ y₂ : Y) (π₁ π₂ : Pf) (hne : y₁ ≠ y₂)
+    (h₁ : V.verify pk x y₁ π₁ = true) (h₂ : V.verify pk x y₂ π₂ = true) :
+    ¬ StatelessPqVrfSound V H := by
+  rintro ⟨-, huniq, -⟩
+  rcases huniq pk x y₁ y₂ π₁ π₂ h₁ h₂ with h | h
+  · exact hne h
+  · exact not_hasCollision_of_injective hH h
+
+/-- The accept-everything verifier (the instance that was trivially sound with
+    `collision := True`). -/
+def acceptAllVrf : Vrf Unit Unit (VrfInput Unit Unit) Bool Unit where
+  commit _ := ()
+  eval _ _ := (true, ())
+  verify _ _ _ _ := true
+
+/-- Concrete anti-vacuity witness: `acceptAllVrf` fails `StatelessPqVrfSound` for `H := id`. -/
+theorem acceptAllVrf_not_sound : ¬ StatelessPqVrfSound acceptAllVrf (id : Bool → Bool) :=
+  not_statelessPqVrfSound_of_injective_accepts_two acceptAllVrf Function.injective_id ()
+    ⟨(), 0, 0, ()⟩ true false () () (by decide) rfl rfl
 
 /-! ## Node 5 — `W3D.QromCommitRevealVoting` -/
 
