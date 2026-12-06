@@ -15,6 +15,23 @@
       "title": "W3C.ZhandryMultiTargetSearchBound: compressed-oracle recording bounds 8q^2 k/N for per-input k-target sets and 8q^2 min(q,d)/N for tweak-respecting collisions",
       "status": "credited",
       "points": "500",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "1100",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "1100",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "220",
+        "total_award_budgets": "18000",
+        "total_awarded": "18000",
+        "total_impact_points": "66",
+        "total_initial_points": "17934",
+        "total_note_points": "5400",
+        "total_reserved_points": "0",
+        "total_returned_points": "2454",
+        "transferable": false
+      },
       "awardBudget": "500",
       "initialPaid": "400",
       "impactReserve": "100",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-112-f831e19b36f7-7a20668f56c1.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47588778993",
-      "updatedAt": "2026-12-06T00:56:31.476Z",
+      "updatedAt": "2026-12-06T00:56:37.563Z",
       "commentId": 7448521372,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-93-29ecac3ffe20-2763f7efb247",
