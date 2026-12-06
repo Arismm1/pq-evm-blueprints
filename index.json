@@ -15,18 +15,38 @@
       "title": "Exact two-domain residual coverage over authenticated PeerDAS Keccak openings",
       "status": "credited",
       "points": "300",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "600",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "300",
+        "points": "600",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "60",
+        "total_award_budgets": "18300",
+        "total_awarded": "18300",
+        "total_impact_points": "66",
+        "total_initial_points": "18234",
+        "total_note_points": "5700",
+        "total_reserved_points": "0",
+        "total_returned_points": "2454",
+        "transferable": false
+      },
       "awardBudget": "300",
       "initialPaid": "300",
       "impactReserve": "0",
       "reserveReturned": "0",
       "reserveSettled": true,
-      "impact": null,
+      "impact": {
+        "downstream": "pr-110-07f01d8bd368-1ec021ec87c9",
+        "status": "not-requested"
+      },
       "dependencies": [],
       "report": "reports/pr-110-07f01d8bd368-1ec021ec87c9.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47591106619",
-      "updatedAt": "2026-12-06T01:18:59.543Z",
+      "updatedAt": "2026-12-06T01:19:05.484Z",
       "commentId": 7448876590,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-115-b10a7334465e-80fe10569780",
