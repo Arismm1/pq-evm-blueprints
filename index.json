@@ -15,6 +15,23 @@
       "title": "Zhandry compressed random oracle: sparse record state, unitary ket-query, locality and record idempotence",
       "status": "credited",
       "points": "300",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "300",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "300",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "60",
+        "total_award_budgets": "20700",
+        "total_awarded": "20700",
+        "total_impact_points": "66",
+        "total_initial_points": "20634",
+        "total_note_points": "6000",
+        "total_reserved_points": "0",
+        "total_returned_points": "2874",
+        "transferable": false
+      },
       "awardBudget": "300",
       "initialPaid": "240",
       "impactReserve": "60",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-60-a78dfdfc2822-c45ddf3ba703.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47599714101",
-      "updatedAt": "2026-12-06T03:00:02.311Z",
+      "updatedAt": "2026-12-06T03:00:09.138Z",
       "commentId": 7450163389,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-104-951c6357650e-bb268d5c9fed",
