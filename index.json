@@ -15,6 +15,23 @@
       "title": "Exact finite retry budgets for W3-D stake-weighted validator selection",
       "status": "credited",
       "points": "300",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "2274",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "300",
+        "points": "2274",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "374",
+        "total_award_budgets": "19500",
+        "total_awarded": "19500",
+        "total_impact_points": "66",
+        "total_initial_points": "19434",
+        "total_note_points": "5700",
+        "total_reserved_points": "0",
+        "total_returned_points": "2694",
+        "transferable": false
+      },
       "awardBudget": "300",
       "initialPaid": "240",
       "impactReserve": "60",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-101-4033500b3068-d1125dc33d2b.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47595110517",
-      "updatedAt": "2026-12-06T02:05:17.538Z",
+      "updatedAt": "2026-12-06T02:05:22.984Z",
       "commentId": 7449481168,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-113-b0f416b3e522-4ca167d6ca75",
