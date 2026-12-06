@@ -15,18 +15,38 @@
       "title": "Sharp PeerDAS withholding bounds for coordinated and overlapping samples",
       "status": "credited",
       "points": "300",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "300",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "300",
+        "points": "300",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "0",
+        "total_award_budgets": "19800",
+        "total_awarded": "19800",
+        "total_impact_points": "66",
+        "total_initial_points": "19734",
+        "total_note_points": "6000",
+        "total_reserved_points": "0",
+        "total_returned_points": "2694",
+        "transferable": false
+      },
       "awardBudget": "300",
       "initialPaid": "300",
       "impactReserve": "0",
       "reserveReturned": "0",
       "reserveSettled": true,
-      "impact": null,
+      "impact": {
+        "downstream": "pr-33-efcaa4db62fd-d2f46ea9351f",
+        "status": "not-requested"
+      },
       "dependencies": [],
       "report": "reports/pr-33-efcaa4db62fd-d2f46ea9351f.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47596437254",
-      "updatedAt": "2026-12-06T02:17:32.812Z",
+      "updatedAt": "2026-12-06T02:17:38.962Z",
       "commentId": 7449680333,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-101-4033500b3068-d1125dc33d2b",
