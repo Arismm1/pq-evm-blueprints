@@ -15,6 +15,23 @@
       "title": "Certify the direct external-opcode and local-storage footprint of the 4,814-byte LeanSphincsWallet",
       "status": "credited",
       "points": "600",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "2874",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "300",
+        "points": "2874",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "494",
+        "total_award_budgets": "20400",
+        "total_awarded": "20400",
+        "total_impact_points": "66",
+        "total_initial_points": "20334",
+        "total_note_points": "6000",
+        "total_reserved_points": "0",
+        "total_returned_points": "2814",
+        "transferable": false
+      },
       "awardBudget": "600",
       "initialPaid": "480",
       "impactReserve": "120",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-104-951c6357650e-bb268d5c9fed.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47597840363",
-      "updatedAt": "2026-12-06T02:37:30.935Z",
+      "updatedAt": "2026-12-06T02:37:36.464Z",
       "commentId": 7449883220,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-106-02e0be91916e-1d5ab87bfb3e",
