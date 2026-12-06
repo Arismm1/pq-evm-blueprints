@@ -15,6 +15,23 @@
       "title": "W3-D equal-weight committees: hyperTail N a k t <= binomTail k t beta for beta >= a/(N-k+1), its one-seat recursion, and why beta = a/N fails",
       "status": "credited",
       "points": "300",
+      "walletTotalPoints": {
+        "impact_points": "0",
+        "initial_points": "1200",
+        "mode": "contribution points on this Intelligent Contract",
+        "note_points": "0",
+        "points": "1200",
+        "problem": "pq-evm-blueprints",
+        "returned_points": "240",
+        "total_award_budgets": "18600",
+        "total_awarded": "18600",
+        "total_impact_points": "66",
+        "total_initial_points": "18534",
+        "total_note_points": "5700",
+        "total_reserved_points": "0",
+        "total_returned_points": "2514",
+        "transferable": false
+      },
       "awardBudget": "300",
       "initialPaid": "240",
       "impactReserve": "60",
@@ -33,9 +50,9 @@
       "dependencies": [],
       "report": "reports/pr-107-2aab4e8b0362-af20f2a55b9e.json",
       "run": "https://github.com/MuncleUscles/pq-evm-blueprints/actions/runs/47592561651",
-      "updatedAt": "2026-12-06T01:34:24.763Z",
+      "updatedAt": "2026-12-06T01:34:30.139Z",
       "commentId": 7449102214,
-      "needsResume": true
+      "needsResume": false
     },
     {
       "id": "pr-110-07f01d8bd368-1ec021ec87c9",
