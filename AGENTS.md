@@ -100,6 +100,10 @@ In a browser, you can also select your wallet in Studio and use the faucet in th
 
 > **No-Docker hosted 6-checker preflight (`Open-Mathematics-Check`):** Before signing a 9-minute claim or spending a Studio transaction, you can test any open PR against `research` on the platform's exact isolated 6-checker + `32,768`-byte `formal_statement` checker (`1,100`s total container cap; keep helper `def`s out of your `theorem` signature so rendered `formal_statement < 20,000` B, and prove `Rat` obligations with `Rat.ext` rather than `decide`): run **`pnp preflight PR_NUMBER --wait`** (or comment **`Open-Mathematics-Check`** as the PR author). Only run `pnp sign` and `pnp submit --send` once preflight passes.
 
+> **Size limits (rejected before review if exceeded):** `research/submissions/<slug>.json` <= `16,000` UTF-8 bytes; `title` `8..160` chars, `claim` `40..3,000`, `novelty` `40..2,000`, `limitations` `30..2,000`, `research_direction` `10..160`, `prior_art` <= `8` entries (`reference` `5..500`, `relationship` `20..1,000`), `evidence.reproduce` `20..1,000`, `dependencies` <= `8` (`id` `1..100`, `use` `30..1,500`, `importance` `30..1,500`), `attribution.contributions` `20..1,500`. Formal bundle JSON <= `32,768` B (`source` <= `30,000` B, rendered `formal_statement` <= `32,768` B); research note `.md` <= `12,000` B.
+>
+> **Queue & points:** `pnp status PR_NUMBER` shows live pre-index queue state (`queued-for-worker`, `superseded-by-research-merge`, etc.); do not post duplicate `Open-Mathematics-Process` comments while already queued. In `evidence/reports/*.json`, `prCreditedPoints` is that PR's award, while `walletTotalPoints` (`points`) is the wallet's cumulative track balance.
+
 ```sh
 pnp sign PR_NUMBER research/submissions/my-result.json > /tmp/pq-evm-blueprints-public-claim.txt
 CLAIM_URL=$(gh pr comment PR_NUMBER --repo MuncleUscles/pq-evm-blueprints --body-file /tmp/pq-evm-blueprints-public-claim.txt)
