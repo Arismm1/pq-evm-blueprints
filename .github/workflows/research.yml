@@ -14,7 +14,7 @@ on:
         required: false
         type: string
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *'
 permissions:
   actions: read
   contents: write
@@ -31,7 +31,6 @@ jobs:
     concurrency:
       group: research-executor
       cancel-in-progress: false
-      queue: max
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     defaults:
@@ -81,7 +80,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: 7819b1ebc52104f23b939784f8bbdb5251b076cf
+          ref: 8641a4bd8e7a5cf1132742a06a2c8081ba39f331
           path: review
           persist-credentials: false
       - name: Install the review worker’s pinned dependencies
